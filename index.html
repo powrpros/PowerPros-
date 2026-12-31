@@ -31,6 +31,7 @@ button{font:600 17px Barlow,system-ui,sans-serif;min-height:48px;border-radius:6
 </style>
 </head><body><main>
 <h1>PowerPros</h1>
+<button id="lang" class="wide"></button>
 <p id="status" class="mut" role="status">Cargando… (la primera vez necesitas internet)</p>
 <div id="login" hidden><label>Clave del equipo<input id="pw" type="password"></label><button class="main wide" id="enter">Entrar</button></div>
 <div id="home" hidden>
@@ -45,7 +46,7 @@ button{font:600 17px Barlow,system-ui,sans-serif;min-height:48px;border-radius:6
   <section><h2 id="who"></h2>
     <label>Fecha<input type="date" id="fecha"></label>
     <label>Dirección<input id="direccion"></label>
-    <label>Estado<select id="estado"><option>Pendiente</option><option>En curso</option><option>Terminado</option></select></label>
+    <label>Estado<select id="estado"><option value="Pendiente">Pendiente</option><option value="En curso">En curso</option><option value="Terminado">Terminado</option></select></label>
     <label>Horas de trabajo previstas<input id="previstas" type="number" min="0" step="0.5" inputmode="decimal"></label>
   </section>
   <section><h2>Problemas detectados</h2><textarea id="problemas" rows="4" aria-label="Problemas detectados"></textarea></section>
@@ -62,6 +63,36 @@ button{font:600 17px Barlow,system-ui,sans-serif;min-height:48px;border-radius:6
   <p id="msg" role="status"></p>
 </div>
 </main>
+<script>
+const D={"Cargando… (la primera vez necesitas internet)": "Loading… (internet needed the first time)", "Clave del equipo": "Team password", "Entrar": "Log in", "+ Nueva carpeta de cliente": "+ New client folder", "Nombre del cliente": "Client name", "Crear carpeta": "Create folder", "Buscar cliente": "Search client", "Volver a las carpetas": "Back to folders", "+ Nueva ficha": "+ New work sheet", "Volver a la carpeta": "Back to folder", "Trabajo": "Job", "Fecha": "Date", "Dirección": "Address", "Estado": "Status", "Pendiente": "Pending", "En curso": "In progress", "Terminado": "Finished", "Horas de trabajo previstas": "Planned work hours", "Problemas detectados": "Problems found", "Evaluación de materiales": "Materials assessment", "Estado, qué falta, qué hay que cambiar": "Condition, what is missing, what to replace", "Materiales utilizados": "Materials used", "+ Añadir material": "+ Add material", "Herramientas": "Tools", "Antes de salir, anota las necesarias. Al terminar, marca las usadas.": "Before leaving, list the tools needed. When finished, tick the ones used.", "+ Añadir herramienta": "+ Add tool", "Trabajadores y horas": "Workers and hours", "+ Añadir trabajador": "+ Add worker", "Notas finales": "Final notes", "Guardar ficha": "Save work sheet", "Enviar por WhatsApp": "Send by WhatsApp", "Copiar resumen": "Copy summary", "Borrar ficha": "Delete work sheet", "Material": "Material", "Cantidad": "Quantity", "Unidad (m, kg, uds.)": "Unit (m, kg, pcs)", "Herramienta": "Tool", "Usada en el trabajo": "Used on the job", "Nombre": "Name", "Entrada": "Start time", "Salida": "End time", "Descanso (minutos)": "Break (minutes)", "Quitar": "Remove", "Toca otra vez para descartar": "Tap again to discard", "Toca otra vez para borrar": "Tap again to delete", "Resumen copiado.": "Summary copied.", "Escribe la clave para entrar.": "Enter the password to log in.", "No se pudo entrar. Revisa la clave y tu internet.": "Could not log in. Check the password and your internet.", "No se pudo sincronizar. Revisa las reglas o la clave.": "Could not sync. Check the rules or password.", "No se pudo iniciar. Abre la app una vez con internet.": "Could not start. Open the app once with internet.", "Ficha guardada en el teléfono.": "Work sheet saved on this phone.", "Ficha guardada en el teléfono. Se enviará cuando haya internet.": "Work sheet saved on this phone. It will be sent when there is internet.", "Con internet.": "Online.", "Sin internet.": "Offline.", "Con internet. Hay cambios pendientes de enviar.": "Online. Some changes are waiting to be sent.", "Sin internet. Hay cambios pendientes de enviar.": "Offline. Some changes are waiting to be sent."};
+const P=[['Total trabajado (todos): ','Total worked (everyone): '],['Total trabajado: ','Total worked: '],['Fichas: ','Work sheets: '],['Jornada ','Work day '],['Cliente: ','Client: '],['Dirección: ','Address: '],['Problemas: ','Problems: '],['Evaluación de materiales: ','Materials assessment: '],['Materiales: ','Materials: '],['Herramientas necesarias: ','Tools needed: '],['Herramientas usadas: ','Tools used: '],['Horas previstas: ','Planned hours: '],['Notas: ','Notes: ']];
+let en=false;try{en=localStorage.getItem('lang')==='en'}catch(e){}
+function T(t){
+  if(!en)return t;
+  return t.split('\n').map(l=>{
+    if(Object.hasOwn(D,l))return D[l];
+    for(const [a,b] of P)if(l.startsWith(a)){l=b+l.slice(a.length);break}
+    return l.replace(/(, |\()(Pendiente|En curso|Terminado)(?=$|\))/,(m,a,x)=>a+D[x]).replace(/ a (?=\d\d:\d\d)/,' to ');
+  }).join('\n');
+}
+const orig=new WeakMap();
+function paint(n){
+  if(n.nodeType===3){
+    if(n.parentElement.closest('script,textarea,#who,#fname,#lang'))return;
+    let o=orig.get(n);
+    if(!o||n.data!==o.out)o={es:n.data};
+    o.out=T(o.es);orig.set(n,o);
+    if(n.data!==o.out)n.data=o.out;
+  }else if(n.nodeType===1){
+    if(n.placeholder){n.dataset.ph??=n.placeholder;n.placeholder=T(n.dataset.ph)}
+    n.childNodes.forEach(paint);
+  }
+}
+function apply(){document.documentElement.lang=en?'en':'es';document.getElementById('lang').textContent=en?'Español':'English';paint(document.body)}
+new MutationObserver(m=>m.forEach(x=>x.type==='characterData'?paint(x.target):x.addedNodes.forEach(paint))).observe(document.body,{subtree:true,childList:true,characterData:true});
+document.getElementById('lang').onclick=()=>{en=!en;try{localStorage.setItem('lang',en?'en':'es')}catch(e){}apply()};
+apply();
+</script>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const $=id=>document.getElementById(id);
@@ -133,7 +164,7 @@ function open(id){
   FIELDS.forEach(f=>$(f).value=j[f]??(f==='fecha'?today:f==='estado'?'Pendiente':''));
   for(const k in ROWS){$(k).textContent='';(j[k]||[]).forEach(d=>addRow(k,d))}
   $('who').textContent=clients[cid].nombre;$('msg').textContent='';$('out').hidden=true;$('remove').hidden=!all[id];
-  $('remove').textContent='Borrar ficha';$('back').textContent='Volver a la carpeta';
+  delete $('remove').dataset.ok;delete $('back').dataset.ok;$('remove').textContent='Borrar ficha';$('back').textContent='Volver a la carpeta';
   $('save').textContent='Guardar ficha';dirty=false;totals();show('edit');
 }
 try{
@@ -167,7 +198,7 @@ try{
     $('msg').textContent='Ficha guardada en el teléfono'+(navigator.onLine?'.':'. Se enviará cuando haya internet.');sheets();
   };
   $('remove').onclick=()=>{
-    if($('remove').textContent==='Borrar ficha'){$('remove').textContent='Toca otra vez para borrar';return}
+    if(!$('remove').dataset.ok){$('remove').dataset.ok=1;$('remove').textContent='Toca otra vez para borrar';return}
     write(F.deleteDoc(F.doc(db,'fichas',current)));delete all[current];sheets();show('folder');
   };
 }catch(e){$('status').textContent='No se pudo iniciar. Abre la app una vez con internet.'}
@@ -178,15 +209,15 @@ $('home_b').onclick=()=>{cid=null;show('home')};
 $('edit').oninput=()=>{dirty=true;totals()};
 document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{addRow(b.dataset.add);dirty=true});
 $('back').onclick=()=>{
-  if(dirty&&$('back').textContent!=='Toca otra vez para descartar'){$('back').textContent='Toca otra vez para descartar';return}
+  if(dirty&&!$('back').dataset.ok){$('back').dataset.ok=1;$('back').textContent='Toca otra vez para descartar';return}
   sheets();show('folder');
 };
 $('send').onclick=async()=>{
-  $('save').click();const text=summary(form());
+  $('save').click();const text=T(summary(form()));
   try{if(navigator.share)await navigator.share({text});else location.href='whatsapp://send?text='+encodeURIComponent(text)}catch(e){}
 };
 $('copy').onclick=async()=>{
-  const text=summary(form());
+  const text=T(summary(form()));
   try{await navigator.clipboard.writeText(text);$('msg').textContent='Resumen copiado.'}
   catch(e){$('out').hidden=false;$('out').value=text;$('out').select()}
 };
